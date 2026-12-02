@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrderOps Copilot — 企业级履约与售后中台工作台</title>
+  <link rel="stylesheet" href="/static/styles.css?v=0.3.0" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">OrderOps</span>
+        <div>
+          <h1 data-i18n="appTitle">OrderOps Copilot 履约与售后中台</h1>
+          <p class="subtitle" data-i18n="appSubtitle">LangGraph · MCP · 三档策略护栏 · HITL · 长期记忆演化</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="control-group">
+          <span data-i18n="currentUser">当前用户</span>
+          <select id="userSelect"></select>
+        </label>
+        <button id="newSessionBtn" class="btn btn-secondary" data-i18n="newSession">新建会话</button>
+        <button id="resetDbBtn" class="btn btn-warning" data-i18n="resetDb">重置业务库</button>
+        <button id="langToggleBtn" class="btn btn-ghost">EN</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 左侧：流式对话与内联 HITL 审批 -->
+      <section class="panel chat-panel">
+        <div class="panel-header">
+          <span class="panel-title" data-i18n="chatTitle">多轮对话与实时流式履约</span>
+          <div class="node-status-bar">
+            <span class="dot" id="statusDot"></span>
+            <span id="nodeStatusText" data-i18n="statusIdle">就绪</span>
+          </div>
+        </div>
+
+        <div class="scenario-bar" id="scenarioBar"></div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <form class="chat-input-form" id="chatForm">
+          <textarea
+            id="chatInput"
+            rows="2"
+            data-i18n-placeholder="inputPlaceholder"
+            placeholder="输入订单号、退换货/改址/取消诉求，或测试越权/超期对抗话术（Enter 发送，Shift+Enter 换行）..."
+          ></textarea>
+          <button type="submit" id="sendBtn" class="btn btn-primary" data-i18n="sendBtn">发送</button>
+        </form>
+      </section>
+
+      <!-- 右侧：4-Tab 实时监控与治理控制台 -->
+      <section class="panel inspector-panel">
+        <nav class="tabs" id="inspectorTabs">
+          <button class="tab active" data-tab="state" data-i18n="tabState">状态与护栏</button>
+          <button class="tab" data-tab="db" data-i18n="tabDb">业务库与回滚</button>
+          <button class="tab" data-tab="memory" data-i18n="tabMemory">长期记忆</button>
+          <button class="tab" data-tab="trace" data-i18n="tabTrace">性能与 Trace</button>
+        </nav>
+
+        <div class="tab-body">
+          <!-- Tab 1: State & Guardrail -->
+          <div class="tab-pane active" id="tab-state">
+            <div class="kv-grid" id="stateOverviewGrid"></div>
+            <div class="card">
+              <h3 data-i18n="slotsTitle">动态槽位与上下文摘要</h3>
+              <pre class="code-box" id="slotsJsonBox">{}</pre>
+              <div class="summary-line" id="summaryBox"></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="policyRefsTitle">SOP 政策召回引用 (RRF)</h3>
+              <div id="policyRefsList" class="list-stack"></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="guardEventsTitle">策略护栏判定记录</h3>
+              <div id="guardEventsList" class="list-stack"></div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Live DB & Rollback -->
+          <div class="tab-pane" id="tab-db">
+            <div class="section-actions">
+              <span class="muted" id="dbCountsBadge"></span>
+              <button id="refreshDbBtn" class="btn btn-secondary btn-sm" data-i18n="refreshBtn">刷新</button>
+            </div>
+            <div class="card">
+              <h3 data-i18n="auditRollbackTitle">写操作事务审计与单步回滚 (LIFO)</h3>
+              <div id="auditLogsList" class="list-stack"></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="ordersTableTitle">实时订单表 (orders)</h3>
+              <div class="table-wrap" id="ordersTableWrap"></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="ticketsTableTitle">售后工单与退款流水</h3>
+              <div class="table-wrap" id="ticketsTableWrap"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Long-Term Memory -->
+          <div class="tab-pane" id="tab-memory">
+            <div class="card">
+              <h3 data-i18n="memoryTestTitle">跨会话记忆抽取与冲突演化测试</h3>
+              <div class="inline-form">
+                <input
+                  type="text"
+                  id="memoryEvolveInput"
+                  data-i18n-placeholder="memoryPlaceholder"
+                  placeholder="例：我最近搬家到杭州市了，以后平时穿XL码，退货习惯上门取件"
+                />
+                <button id="memoryEvolveBtn" class="btn btn-primary btn-sm" data-i18n="evolveBtn">抽取演化</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="activeMemTitle">当前有效长期记忆 (active)</h3>
+              <div id="activeMemoriesList" class="list-stack"></div>
+            </div>
+            <div class="card">
+              <h3 data-i18n="historyMemTitle">历史被覆盖/废止记忆与演化流水</h3>
+              <div id="memoryEventsList" class="list-stack"></div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Observability & TTFT -->
+          <div class="tab-pane" id="tab-trace">
+            <div class="kpi-grid" id="traceKpiGrid"></div>
+            <div class="card">
+              <h3 data-i18n="traceHistoryTitle">单轮 TTFT、KV 缓存命中率与节点耗时</h3>
+              <div id="tracesList" class="list-stack"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/i18n.js?v=0.3.0"></script>
+  <script src="/static/app.js?v=0.3.0"></script>
+</body>
+</html>
